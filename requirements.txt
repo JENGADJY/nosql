@@ -1,0 +1,4 @@
+pymongo>=4.6
+faker>=22.0
+streamlit>=1.30
+pandas>=2.0
