@@ -1,13 +1,4 @@
-"""
-API REST — Catalogue de disquaire
 
-Expose 5 endpoints qui font le lien avec les requêtes MongoDB de queries.py.
-
-Usage :
-    pip install flask flask-cors pymongo --break-system-packages
-    python api.py
-    -> API disponible sur http://localhost:5000
-"""
 
 from datetime import datetime
 

@@ -1,10 +1,4 @@
-"""
-App Streamlit — Catalogue de disquaire (MongoDB)
 
-Usage :
-    pip install streamlit pymongo pandas --break-system-packages
-    streamlit run app.py
-"""
 
 import pandas as pd
 import requests

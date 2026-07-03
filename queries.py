@@ -1,8 +1,3 @@
-"""
-15 requêtes MongoDB (pymongo) répondant aux besoins utilisateurs du projet.
-Chaque fonction prend une db pymongo et retourne une liste de résultats
-(déjà convertie en liste pour un affichage facile côté Streamlit / pandas).
-"""
 
 
 # 1. Vinyles d'un genre donné (needs #1)

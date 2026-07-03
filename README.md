@@ -78,3 +78,8 @@ latéral permettant de choisir parmi les 15 requêtes du projet.
 13. Labels les plus représentés
 14. Ruptures de stock
 15. Durée moyenne des morceaux par genre
+
+
+http://localhost:5000/
+http://localhost:8501/
+
