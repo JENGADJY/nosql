@@ -3,10 +3,11 @@ App Streamlit — Catalogue de disquaire (MongoDB)
 
 Usage :
     pip install streamlit pymongo pandas --break-system-packages
-    python3 -mstreamlit run app.py
+    streamlit run app.py
 """
 
 import pandas as pd
+import requests
 import streamlit as st
 from pymongo import MongoClient
 
@@ -16,6 +17,12 @@ st.set_page_config(page_title="Catalogue Disquaire", page_icon="🎵", layout="w
 
 MONGO_URI = "mongodb://localhost:27017"
 DB_NAME = "vinylshop"
+API_BASE_URL = "http://localhost:5000"
+
+# Requêtes exposées via l'API REST (api.py) plutôt qu'en accès direct à Mongo.
+# Les 10 autres requêtes restent en accès direct (queries.py) : le prof a
+# demandé 5 endpoints max, pas 15.
+API_BACKED_KEYS = {"genre", "store_stock", "top_rated", "count_genre", "stock_by_store"}
 
 
 @st.cache_resource
@@ -52,6 +59,10 @@ choice = st.sidebar.radio("Choisir une requête", list(QUERY_LABELS.keys()))
 key = QUERY_LABELS[choice]
 
 st.subheader(choice)
+if key in API_BACKED_KEYS:
+    st.caption("🔌 Cette requête passe par l'API REST (api.py)")
+else:
+    st.caption("🗄️ Accès direct MongoDB (queries.py)")
 
 # --- Dispatch vers la bonne requête, avec ses éventuels paramètres -----------
 
@@ -60,19 +71,22 @@ if key == "genre":
                       for g in r.get("genre", [])})
     genre = st.selectbox("Genre", genres)
     if genre:
-        results = q.records_by_genre(db, genre)
+        resp = requests.get(f"{API_BASE_URL}/api/records", params={"genre": genre})
+        results = resp.json()
         st.dataframe(pd.DataFrame(results).drop(columns=["_id"], errors="ignore"))
 
 elif key == "store_stock":
-    stores = {s["name"]: s["_id"] for s in db.stores.find()}
+    stores = {s["name"]: str(s["_id"]) for s in db.stores.find()}
     store_name = st.selectbox("Boutique", list(stores.keys()))
     if store_name:
-        results = q.stock_by_store(db, stores[store_name])
+        resp = requests.get(f"{API_BASE_URL}/api/stores/{stores[store_name]}/stock")
+        results = resp.json()
         st.dataframe(pd.DataFrame(results))
 
 elif key == "top_rated":
     limit = st.slider("Nombre de résultats", 1, 20, 10)
-    results = q.top_rated_records(db, limit)
+    resp = requests.get(f"{API_BASE_URL}/api/records/top-rated", params={"limit": limit})
+    results = resp.json()
     df = pd.DataFrame([
         {"Titre": r["_id"]["title"], "Artiste": r["_id"]["artist"],
          "Note moyenne": round(r["avgRating"], 2), "Nb avis": r["nbReviews"]}
@@ -92,7 +106,8 @@ elif key == "cheapest":
         st.dataframe(pd.DataFrame(results))
 
 elif key == "stock_by_store":
-    results = q.total_stock_by_store(db)
+    resp = requests.get(f"{API_BASE_URL}/api/stats/stock-by-store")
+    results = resp.json()
     st.dataframe(pd.DataFrame(results))
     if results:
         st.bar_chart(pd.DataFrame(results).set_index("store")["totalUnits"])
@@ -104,7 +119,8 @@ elif key == "search_track":
         st.dataframe(pd.DataFrame(results))
 
 elif key == "count_genre":
-    results = q.count_records_by_genre(db)
+    resp = requests.get(f"{API_BASE_URL}/api/stats/genres")
+    results = resp.json()
     df = pd.DataFrame(results).rename(columns={"_id": "genre"})
     st.dataframe(df)
     if not df.empty:
